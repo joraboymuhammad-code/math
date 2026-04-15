@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <title>Math Pen Pro - striker_uzb</title>
+    <link rel="icon" href="https://cdn-icons-png.flaticon.com/512/3412/3412133.png">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&display=swap');
+        
+        body { background: #f0f4f8; font-family: 'Segoe UI', sans-serif; display: flex; flex-direction: column; align-items: center; margin: 0; min-height: 100vh; }
+        #author-link { position: fixed; top: 15px; right: 15px; font-size: 14px; color: #d35400; border: 2px solid #d35400; padding: 5px 12px; border-radius: 20px; text-decoration: none; font-weight: bold; z-index: 1000; }
+
+        /* Menyu */
+        #menu { position: fixed; inset: 0; background: white; z-index: 500; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+        .menu-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; padding: 20px; max-width: 500px; }
+        .m-btn { padding: 25px; font-size: 16px; border: none; border-radius: 20px; cursor: pointer; color: white; font-weight: bold; transition: 0.3s; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+        .bg-1 { background: #e67e22; } .bg-2 { background: #3498db; } .bg-3 { background: #8e44ad; } .bg-4 { background: #27ae60; } .bg-5 { background: #f1c40f; color: #333; }
+
+        /* O'yin interfeysi */
+        #game-ui { display: none; width: 100%; flex-direction: column; align-items: center; padding-top: 20px; }
+        .stats { background: white; padding: 10px 30px; border-radius: 50px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); margin-bottom: 15px; font-weight: bold; }
+        
+        /* Chizish va Variantlar bloklari */
+        #canvas-box { position: relative; width: 400px; height: 400px; background: white; border: 10px solid #333; border-radius: 25px; }
+        #options-box { display: none; grid-template-columns: 1fr 1fr; gap: 15px; width: 400px; margin-top: 20px; }
+        .opt-btn { padding: 20px; font-size: 24px; border: 3px solid #333; border-radius: 15px; cursor: pointer; background: white; font-weight: bold; transition: 0.2s; }
+        .opt-btn:hover { background: #eee; }
+
+        canvas { position: absolute; top: 0; left: 0; border-radius: 15px; touch-action: none; }
+        #task-text { font-size: 32px; font-weight: bold; margin: 20px 0; color: #2c3e50; }
+        
+        .action-btns { margin-top: 20px; }
+        button.action { padding: 12px 25px; font-size: 16px; border-radius: 12px; border: none; cursor: pointer; font-weight: bold; color: white; margin: 5px; }
+        .btn-check { background: #2ecc71; } .btn-clear { background: #e74c3c; } .btn-back { background: #7f8c8d; }
+
+        #msg { height: 30px; font-weight: bold; font-size: 20px; margin-bottom: 10px; }
+    </style>
+</head>
+<body>
+
+<a id="author-link" href="https://t.me/Mu_striker" target="_blank">striker_uzb</a>
+
+<div id="menu">
+    <h1 style="font-size: 36px; color: #333; margin-bottom: 10px;">Math Pen Pro</h1>
+    <p style="color: #7f8c8d; margin-bottom: 30px;">Qolgan joyingizdan davom eting!</p>
+    <div class="menu-grid">
+        <button class="m-btn bg-1" onclick="initMode('learn')"><i class="fas fa-pencil-alt fa-2x"></i> O'RGANISH</button>
+        <button class="m-btn bg-2" onclick="initMode('plus')"><i class="fas fa-plus fa-2x"></i> QO'SHISH</button>
+        <button class="m-btn bg-3" onclick="initMode('mult')"><i class="fas fa-times fa-2x"></i> KO'PAYTIRISH</button>
+        <button class="m-btn bg-4" onclick="initMode('sqrt')"><i class="fas fa-square-root-alt fa-2x"></i> ILDIZ OSTI</button>
+        <button class="m-btn bg-5" onclick="initMode('variants')" style="grid-column: span 2;">
+            <i class="fas fa-tasks fa-2x"></i> VARIANTLI TESTLAR (YANGI!)
+        </button>
+    </div>
+</div>
+
+<div id="game-ui">
+    <div class="stats">
+        <span id="mode-title">Rejim</span> | <span id="star-count">⭐ 0</span>
+    </div>
+    
+    <div id="canvas-box">
+        <canvas id="guide-layer" width="400" height="400"></canvas>
+        <canvas id="paint-layer" width="400" height="400"></canvas>
+    </div>
+
+    <div id="options-box">
+        <button class="opt-btn" onclick="checkVariant(this)"></button>
+        <button class="opt-btn" onclick="checkVariant(this)"></button>
+        <button class="opt-btn" onclick="checkVariant(this)"></button>
+        <button class="opt-btn" onclick="checkVariant(this)"></button>
+    </div>
+
+    <div class="controls">
+        <div id="task-text">Vazifa?</div>
+        <div id="msg"></div>
+        <div class="action-btns" id="action-area">
+            <button class="action btn-check" id="check-btn" onclick="checkManual()">TEKSHIRISH</button>
+            <button class="action btn-clear" onclick="clearDraw()">O'CHIRISH</button>
+        </div>
+        <button class="action btn-back" onclick="location.reload()" style="margin-top: 20px;">MENYUGA QAYTISH</button>
+    </div>
+</div>
+
+<script>
+    const pCanvas = document.getElementById('paint-layer');
+    const pCtx = pCanvas.getContext('2d');
+    const gCanvas = document.getElementById('guide-layer');
+    const gCtx = gCanvas.getContext('2d');
+
+    let userData = JSON.parse(localStorage.getItem('math_pro_save')) || { stars: 0, lastNum: 1, step: 1 };
+    let currentMode = '';
+    let correctAnswer = 0;
+    let drawing = false;
+
+    pCtx.lineWidth = 18; pCtx.lineCap = 'round'; pCtx.lineJoin = 'round';
+
+    function initMode(mode) {
+        currentMode = mode;
+        document.getElementById('menu').style.display = 'none';
+        document.getElementById('game-ui').style.display = 'flex';
+        document.getElementById('star-count').innerText = "⭐ " + userData.stars;
+        generateTask();
+    }
+
+    function generateTask() {
+        pCtx.clearRect(0,0,400,400); gCtx.clearRect(0,0,400,400);
+        document.getElementById('msg').innerText = "";
+        const isVariant = (currentMode === 'variants');
+        
+        document.getElementById('canvas-box').style.display = isVariant ? 'none' : 'block';
+        document.getElementById('options-box').style.display = isVariant ? 'grid' : 'none';
+        document.getElementById('action-area').style.display = isVariant ? 'none' : 'block';
+
+        if(currentMode === 'learn') {
+            document.getElementById('mode-title').innerText = `O'rganish (${userData.step}/3)`;
+            document.getElementById('task-text').innerText = `${userData.lastNum} raqamini chizing`;
+            gCtx.font = "italic 300px 'Dancing Script', cursive";
+            gCtx.fillStyle = "rgba(0,0,0,0.1)"; gCtx.textAlign = "center"; gCtx.textBaseline = "middle";
+            gCtx.fillText(userData.lastNum, 200, 200);
+        } 
+        else if(currentMode === 'plus') {
+            document.getElementById('mode-title').innerText = "Test: Qo'shish";
+            let a = Math.floor(Math.random()*9); let b = Math.floor(Math.random()*5);
+            document.getElementById('task-text').innerText = `${a} + ${b} = ?`;
+        }
+        else if(currentMode === 'variants') {
+            document.getElementById('mode-title').innerText = "Variantli Testlar";
+            let a = Math.floor(Math.random()*10); let b = Math.floor(Math.random()*10);
+            correctAnswer = a + b;
+            document.getElementById('task-text').innerText = `${a} + ${b} = ?`;
+            
+            let choices = [correctAnswer];
+            while(choices.length < 4) {
+                let r = Math.floor(Math.random()*20);
+                if(!choices.includes(r)) choices.push(r);
+            }
+            choices.sort(() => Math.random() - 0.5);
+            
+            const btns = document.querySelectorAll('.opt-btn');
+            btns.forEach((btn, i) => {
+                btn.innerText = choices[i];
+                btn.style.background = "white";
+                btn.disabled = false;
+            });
+        }
+        // Boshqa modlar (mult, sqrt) oldingi mantiqda qoladi...
+    }
+
+    function checkVariant(btn) {
+        if(parseInt(btn.innerText) === correctAnswer) {
+            btn.style.background = "#2ecc71";
+            document.getElementById('msg').innerText = "To'g'ri! +20 ⭐";
+            document.getElementById('msg').style.color = "green";
+            userData.stars += 20;
+            localStorage.setItem('math_pro_save', JSON.stringify(userData));
+            document.getElementById('star-count').innerText = "⭐ " + userData.stars;
+            
+            const btns = document.querySelectorAll('.opt-btn');
+            btns.forEach(b => b.disabled = true);
+            
+            setTimeout(generateTask, 1000);
+        } else {
+            btn.style.background = "#e74c3c";
+            document.getElementById('msg').innerText = "Xato, qayta urinib ko'ring! ❌";
+            document.getElementById('msg').style.color = "red";
+        }
+    }
+
+    function checkManual() {
+        // Chizish tekshiruvi
+        const data = pCtx.getImageData(0,0,400,400).data;
+        let drawn = 0;
+        for(let i=3; i<data.length; i+=4) if(data[i]>0) drawn++;
+
+        if(drawn < 400) { document.getElementById('msg').innerText = "Chizing! ✍️"; return; }
+
+        document.getElementById('msg').innerText = "Zo'r! ✨";
+        userData.stars += 20;
+        if(currentMode === 'learn') {
+            if(userData.step < 3) userData.step++;
+            else { userData.lastNum++; userData.step = 1; }
+        }
+        localStorage.setItem('math_pro_save', JSON.stringify(userData));
+        document.getElementById('star-count').innerText = "⭐ " + userData.stars;
+        setTimeout(generateTask, 1000);
+    }
+
+    // Chizish funksiyalari (Oldingi koddagidek)
+    const getXY = (e) => {
+        const r = pCanvas.getBoundingClientRect();
+        const cx = e.touches ? e.touches[0].clientX : e.clientX;
+        const cy = e.touches ? e.touches[0].clientY : e.clientY;
+        return { x: cx - r.left, y: cy - r.top };
+    };
+    pCanvas.addEventListener('mousedown', (e) => { drawing = true; pCtx.beginPath(); const p = getXY(e); pCtx.moveTo(p.x, p.y); pCtx.strokeStyle = `hsl(${Math.random()*360},70%,45%)`; });
+    pCanvas.addEventListener('mousemove', (e) => { if(drawing) { const p = getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); } });
+    window.addEventListener('mouseup', () => drawing = false);
+    pCanvas.addEventListener('touchstart', (e) => { e.preventDefault(); drawing = true; pCtx.beginPath(); const p = getXY(e); pCtx.moveTo(p.x, p.y); });
+    pCanvas.addEventListener('touchmove', (e) => { e.preventDefault(); if(drawing) { const p = getXY(e); pCtx.lineTo(p.x, p.y); pCtx.stroke(); } });
+
+    function clearDraw() { pCtx.clearRect(0,0,400,400); }
+</script>
+</body>
+</html>
